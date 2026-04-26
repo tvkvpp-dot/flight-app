@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+body{margin:0;background:#000;color:#0f0;font-family:Arial}
+#map{height:60vh}
+.panel{text-align:center;padding:10px}
+</style>
+</head>
+
+<body>
+
+<div id="map"></div>
+
+<div class="panel">
+TRK: <span id="trk">0</span> |
+GS: <span id="gs">0</span>
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+let map=L.map('map').setView([21,105.8],10);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+let plane=L.marker([21,105.8]).addTo(map);
+
+let route=[];
+let line=L.polyline(route,{color:'lime'}).addTo(map);
+
+// chọn điểm (fix iPhone)
+map.on('click touchend', function(e){
+  route.push(e.latlng);
+  L.marker(e.latlng).addTo(map);
+  line.setLatLngs(route);
+});
+
+// GPS
+let last=null;
+
+function toRad(d){return d*Math.PI/180}
+function toDeg(r){return r*180/Math.PI}
+
+function bearing(lat1,lon1,lat2,lon2){
+let dLon=toRad(lon2-lon1);
+let y=Math.sin(dLon)*Math.cos(toRad(lat2));
+let x=Math.cos(toRad(lat1))*Math.sin(toRad(lat2))-
+Math.sin(toRad(lat1))*Math.cos(toRad(lat2))*Math.cos(dLon);
+return (toDeg(Math.atan2(y,x))+360)%360;
+}
+
+navigator.geolocation.watchPosition(p=>{
+let lat=p.coords.latitude;
+let lon=p.coords.longitude;
+
+plane.setLatLng([lat,lon]);
+map.setView([lat,lon]);
+
+if(last){
+let trk=bearing(last.lat,last.lon,lat,lon);
+document.getElementById("trk").innerText=Math.round(trk);
+
+let gs=p.coords.speed?p.coords.speed*3.6:0;
+document.getElementById("gs").innerText=Math.round(gs);
+}
+
+last={lat,lon};
+
+},{enableHighAccuracy:true});
+</script>
+
+</body>
+</html>
